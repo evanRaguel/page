@@ -110,11 +110,18 @@ function sequence() {                      // croches programmées un peu en ava
     pas++; prochain += TEMPS / 2;
   }
 }
+function chaine() {                        // volume poussé au maximum, écrêté en douceur
+  const c = ac.createDynamicsCompressor(), m = ac.createGain(), e = ac.createWaveShaper(), x = new Float32Array(2049);
+  for (let i = 0; i < 2049; i++) x[i] = Math.tanh((i / 1024 - 1) * 3) / Math.tanh(3);
+  c.threshold.value = -24; c.ratio.value = 12; c.attack.value = .003; c.release.value = .12;
+  sortie = ac.createGain(); sortie.gain.value = 1.6; m.gain.value = 1.5; e.curve = x; e.oversample = "2x";
+  sortie.connect(c).connect(m).connect(e).connect(ac.destination);
+}
 function son() {
   try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";   // iPhone : sort même en mode silencieux
     ac = new (window.AudioContext || webkitAudioContext)();
-    const c = ac.createDynamicsCompressor(); sortie = ac.createGain(); sortie.gain.value = .6;
-    sortie.connect(c).connect(ac.destination); ac.resume();
+    chaine(); ac.resume();
     const b = Math.max(0, (performance.now() - t0) / 1000 / TEMPS), n = Math.ceil(b);
     pas = n * 2; prochain = ac.currentTime + (n - b) * TEMPS + .02;   // calé sur l'image
     setInterval(sequence, 40);
